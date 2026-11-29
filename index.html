@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PANGA INTERSTELLAR — Gargantua, Miller's Mega-Waves & Ranger Flight Deck</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="scene-root"></div>
+
+  <!-- Smooth Cinema Transition Letterbox Bars & Act Title Card (Zero Sudden Cuts!) -->
+  <div id="cinema-bars" class="cinema-bars">
+    <div class="bar-top"></div>
+    <div id="transition-card" class="transition-card">
+      <div id="trans-act" class="trans-act">ACT II</div>
+      <div id="trans-name" class="trans-name">NO TIME FOR CAUTION</div>
+    </div>
+    <div class="bar-bottom"></div>
+  </div>
+
+  <!-- Cinema Launch Splash Screen -->
+  <div id="splash-screen" class="splash-screen">
+    <div class="splash-card">
+      <div class="splash-kicker">ENDURANCE MISSION // INTERSTELLAR FLIGHT SIMULATOR</div>
+      <h1 class="splash-title">GARGANTUA</h1>
+      <p class="splash-desc">
+        Fly the <strong>Ranger Mk II</strong> across Gargantua's vast expanse with <strong>Hans Zimmer's Main Theme</strong> — zoom into <strong>Miller's Planet's mile-high tidal waves</strong>, dock &amp; counter-spin Endurance, execute a free-camera <strong>2-stage Slingshot</strong>, and descend into the <strong>5D Tesseract</strong>.
+      </p>
+      <div class="splash-actions">
+        <button id="btn-launch-audio" class="btn-launch primary">Launch · Music + SFX ON</button>
+        <button id="btn-launch-muted" class="btn-launch ghost">Launch · SFX Only (No Music)</button>
+      </div>
+      <div class="splash-tips">
+        <span><kbd>L</kbd> Mouse Lock</span>
+        <span><kbd>WASD</kbd> Cruise</span>
+        <span><kbd>Shift</kbd> Fast Boost</span>
+        <span><kbd>E</kbd> Interact</span>
+        <span><kbd>V</kbd> Cockpit</span>
+        <span><kbd>F</kbd> Fullscreen</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dynamic Vignettes & Flash -->
+  <div id="gforce-vignette" class="gforce-vignette"></div>
+  <div id="thermal-vignette" class="thermal-vignette"></div>
+  <div id="flash-overlay" class="flash-overlay"></div>
+
+  <!-- Live 3D Waypoint Beacons -->
+  <div id="wp-endurance" class="waypoint hidden">
+    <span class="wp-diamond"></span>
+    <span class="wp-label">ENDURANCE <small id="wp-endurance-dist">420k km</small></span>
+  </div>
+  <div id="wp-miller" class="waypoint cyan hidden">
+    <span class="wp-diamond"></span>
+    <span class="wp-label">MILLER'S PLANET <small id="wp-miller-dist">310k km</small></span>
+  </div>
+  <div id="wp-horizon" class="waypoint warn hidden">
+    <span class="wp-diamond"></span>
+    <span class="wp-label">EVENT HORIZON · TIDAL ZONE</span>
+  </div>
+  <div id="wp-edmunds" class="waypoint cyan hidden">
+    <span class="wp-diamond"></span>
+    <span class="wp-label">EDMUNDS' PLANET · ESCAPE VECTOR</span>
+  </div>
+
+  <!-- Contextual [E] Objective Interact Pill -->
+  <button id="interact-prompt" class="interact-prompt hidden">
+    <span class="interact-key">E</span>
+    <span id="interact-label">DOCK WITH ENDURANCE</span>
+  </button>
+
+  <!-- Miller's Planet Optical Telescope Zoom HUD (Inspect the Mile-High Tidal Waves!) -->
+  <div id="miller-zoom-hud" class="miller-zoom-hud hidden">
+    <div class="scope-frame">
+      <div class="scope-corner tl"></div><div class="scope-corner tr"></div>
+      <div class="scope-corner bl"></div><div class="scope-corner br"></div>
+      <div class="scope-tag-top">OPTICAL TELESCOPE · MILLER'S OCEAN WORLD · <strong id="scope-mag">4.2x</strong> MAGNIFICATION</div>
+      <div class="scope-stats">
+        <span>TIDAL WAVE HEIGHT: <strong>1,240 m</strong></span>
+        <span>GRAVITY: <strong>1.30 G</strong></span>
+        <span>TIME DILATION: <strong>1 HR = 7.0 YRS</strong></span>
+      </div>
+    </div>
+    <div class="mission-panel scope-controls">
+      <div class="panel-header">
+        <span>"THOSE AREN'T MOUNTAINS... THEY'RE WAVES!" · DRAG TO ORBIT · SCROLL TO ZOOM</span>
+        <div class="actions">
+          <label class="zoom-slider-lbl">Zoom <input id="sl-miller-zoom" type="range" min="15" max="100" value="58" /></label>
+          <button id="btn-miller-slingshot" class="btn gold">Start Gargantua Slingshot →</button>
+          <button id="btn-exit-miller" class="btn">Exit Scope (E / Esc)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Center Crosshair when Mouse Lock is active -->
+  <div id="lock-crosshair" class="lock-crosshair hidden"></div>
+
+  <!-- Horizontal-Locked Docking Bullseye (Mission 2) -->
+  <div id="dock-guide-overlay" class="dock-guide-overlay hidden">
+    <div id="dock-ring-circle" class="dock-ring-circle">
+      <div class="dock-rail-h"></div>
+      <div class="dock-center-mark"></div>
+      <div id="dock-target-dot" class="dock-target-dot"></div>
+    </div>
+    <div id="dock-lock-tag" class="dock-lock-tag">Y-AXIS LOCKED · ALIGN LEFT / RIGHT</div>
+  </div>
+
+  <!-- ============================================================
+       AAA MOVIE-ACCURATE INTERSTELLAR RANGER MK II COCKPIT INTERIOR
+       Brushed titanium pillars, hex bolts, overhead toggle-switch bank,
+       glass specular glare, animated throttle & stick, live ADI Attitude
+       Ball canvas, sweeping Orbital Radar, and Hull Thermal Wireframe!
+       ============================================================ -->
+  <div id="cockpit-overlay" class="cockpit-overlay hidden">
+    <div id="cockpit-inner" class="cockpit-inner">
+      <!-- Subtle Curved Canopy Glass Reflection Glare -->
+      <div class="canopy-glare"></div>
+
+      <!-- Sculpted Multi-Bevel Metallic Canopy Frame, Bolts & Glare Shield -->
+      <svg class="canopy-svg" viewBox="0 0 1600 900" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="metalL" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#080b11" />
+            <stop offset="60%" stop-color="#181f2c" />
+            <stop offset="92%" stop-color="#2e384b" />
+            <stop offset="100%" stop-color="#5a677e" />
+          </linearGradient>
+          <linearGradient id="metalR" x1="1" y1="0" x2="0" y2="0">
+            <stop offset="0%" stop-color="#080b11" />
+            <stop offset="60%" stop-color="#191e29" />
+            <stop offset="92%" stop-color="#353437" />
+            <stop offset="100%" stop-color="#806c50" />
+          </linearGradient>
+          <linearGradient id="topDeck" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#070a10" />
+            <stop offset="75%" stop-color="#151b26" />
+            <stop offset="100%" stop-color="#2c3547" />
+          </linearGradient>
+          <linearGradient id="dashSurface" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#1b2230" />
+            <stop offset="18%" stop-color="#0e131e" />
+            <stop offset="100%" stop-color="#05070c" />
+          </linearGradient>
+        </defs>
+
+        <!-- Heavy Angled NASA A-Pillars + Secondary Side Structural Struts -->
+        <polygon points="0,0 160,0 295,126 225,652 0,715" fill="url(#metalL)" stroke="rgba(148,163,184,0.32)" stroke-width="2" />
+        <polygon points="1600,0 1440,0 1305,126 1375,652 1600,715" fill="url(#metalR)" stroke="rgba(253,224,71,0.28)" stroke-width="2" />
+
+        <!-- Inner Side Grab Handles & Acoustic Pad Ridges -->
+        <line x1="252" y1="210" x2="222" y2="410" stroke="#475569" stroke-width="8" stroke-linecap="round" />
+        <line x1="1348" y1="210" x2="1378" y2="410" stroke="#645848" stroke-width="8" stroke-linecap="round" />
+
+        <!-- Overhead Console & Switch Bridge -->
+        <polygon points="140,0 1460,0 1315,130 285,130" fill="url(#topDeck)" stroke="rgba(148,163,184,0.3)" stroke-width="2" />
+        <!-- Overhead Rivets & Structural Rib Seams -->
+        <line x1="560" y1="0" x2="590" y2="130" stroke="rgba(255,255,255,0.08)" stroke-width="2" />
+        <line x1="1040" y1="0" x2="1010" y2="130" stroke="rgba(255,255,255,0.08)" stroke-width="2" />
+        <!-- Center Upper Windshield Mullion -->
+        <polygon points="792,130 808,130 804,198 796,198" fill="#18202e" stroke="rgba(148,163,184,0.25)" stroke-width="1" />
+
+        <!-- Sculpted Lower Glare-Shield Console Deck -->
+        <polygon points="0,705 225,648 440,624 1160,624 1375,648 1600,705 1600,900 0,900" fill="url(#dashSurface)" stroke="rgba(148,163,184,0.34)" stroke-width="2.5" />
+        <!-- Warm Golden Gargantua Rim Highlight across Dashboard Brow -->
+        <polyline points="225,648 440,624 1160,624 1375,648" fill="none" stroke="rgba(253,224,71,0.42)" stroke-width="2" />
+        <!-- Subtle Bolt Heads along Glare Shield -->
+        <circle cx="330" cy="644" r="3" fill="#475569" /><circle cx="520" cy="634" r="3" fill="#475569" />
+        <circle cx="1080" cy="634" r="3" fill="#475569" /><circle cx="1270" cy="644" r="3" fill="#475569" />
+      </svg>
+
+      <!-- Overhead Breaker Switches & Illuminated Warning Annunciator Panel -->
+      <div class="overhead-deck">
+        <div class="switch-bank">
+          <span class="sw on"></span><span class="sw on"></span><span class="sw"></span>
+          <span class="sw on"></span><span class="sw on"></span><span class="sw on"></span>
+        </div>
+        <div class="overhead-strip">
+          <span class="annun on" id="led-rcs">RCS</span>
+          <span class="annun" id="led-eng">MAIN ENG</span>
+          <span class="annun" id="led-boost">BOOST</span>
+          <span class="annun warn" id="led-grav">GRAV WELL</span>
+          <span class="annun crit" id="led-heat">THERMAL</span>
+        </div>
+        <div class="switch-bank">
+          <span class="sw on"></span><span class="sw on"></span><span class="sw on"></span>
+          <span class="sw"></span><span class="sw on"></span><span class="sw on"></span>
+        </div>
+      </div>
+
+      <!-- Translucent Holographic Center Sight / Artificial Horizon -->
+      <div id="cockpit-horizon" class="cockpit-horizon">
+        <div class="horizon-wing left"></div>
+        <div class="horizon-center"></div>
+        <div class="horizon-wing right"></div>
+      </div>
+
+      <!-- Interactive Physical Left Throttle Lever & Right Flight Stick Silhouettes -->
+      <div class="cockpit-throttle" title="Throttle Quadrant">
+        <div class="throttle-slot"><div id="throttle-handle" class="throttle-handle"></div></div>
+        <span>THR</span>
+      </div>
+      <div class="cockpit-stick" title="Flight Control Stick">
+        <div id="stick-grip" class="stick-grip"></div>
+        <span>FCS</span>
+      </div>
+
+      <!-- Lower Sculpted Ranger Flight Deck (3 High-Detail Glass MFDs with CRT Scanlines!) -->
+      <div class="cockpit-console">
+        <!-- LEFT MFD: Sweeping Orbital Tactical Radar -->
+        <div class="mfd">
+          <div class="mfd-head"><span>ORB RADAR · GARGANTUA</span><span class="mfd-tag">SCAN</span></div>
+          <canvas id="mfd-radar" width="185" height="110"></canvas>
+        </div>
+
+        <!-- CENTER MFD: Live Attitude Director Indicator (ADI) + Nav Telemetry -->
+        <div class="mfd mfd-center">
+          <div class="mfd-head"><span>RANGER MK II · ATTITUDE &amp; NAV</span><span class="mfd-tag gold" id="mfd-mode-tag">CRUISE</span></div>
+          <div class="center-mfd-body">
+            <canvas id="mfd-adi" width="124" height="96"></canvas>
+            <div class="mfd-readout-col">
+              <div class="mfd-stats">
+                <div><small>ALTITUDE</small><strong id="mfd-alt">9.0 Rs</strong></div>
+                <div><small>VELOCITY</small><strong id="mfd-vel">0.32 c</strong></div>
+                <div><small>DILATION</small><strong class="gold" id="mfd-dil">4.1 Y/H</strong></div>
+              </div>
+              <div class="mfd-bar-row">
+                <span>SHEAR</span>
+                <div class="bar-track"><div id="mfd-shear-bar" class="bar-fill"></div></div>
+                <span id="mfd-shear-val">0.1 G</span>
+              </div>
+              <div class="mfd-bar-row">
+                <span>BOOST</span>
+                <div class="bar-track"><div id="mfd-boost-bar" class="bar-fill boost-fill" style="width:100%;"></div></div>
+                <span id="mfd-boost-val">100%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT MFD: Animated Hull Thermal Wireframe & TARS Core -->
+        <div class="mfd">
+          <div class="mfd-head"><span>HULL / TARS</span><span class="mfd-tag" id="mfd-hull-tag">NOMINAL</span></div>
+          <div class="hull-mfd-body">
+            <canvas id="mfd-hull" width="84" height="92"></canvas>
+            <div class="mfd-diag">
+              <div class="diag-row"><span>TEMP</span><strong id="mfd-temp">285 K</strong></div>
+              <div class="diag-row"><span>STRETCH</span><strong id="mfd-stretch">1.00x</strong></div>
+              <div class="diag-row"><span>HUMOR</span><strong>75%</strong></div>
+              <div class="diag-row"><span>HONESTY</span><strong>90%</strong></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Mission Bar -->
+  <header class="hud hud-top">
+    <div class="brand">
+      <span class="pulse-dot"></span>
+      <div>
+        <div class="title" id="mission-title">01 · GARGANTUA FREE FLIGHT</div>
+        <div class="sub" id="mission-objective">Cruise toward Miller's Planet or Endurance &amp; press [E] · Hold [Shift] to boost · [V] Cockpit</div>
+      </div>
+    </div>
+
+    <nav class="cam-pills" id="mission-tabs">
+      <button data-mission="0" class="pill active"><span>01</span> Free Flight</button>
+      <button data-mission="1" class="pill"><span>02</span> Docking</button>
+      <button data-mission="2" class="pill"><span>03</span> Slingshot</button>
+      <button data-mission="3" class="pill"><span>04</span> Tesseract</button>
+    </nav>
+
+    <div class="actions">
+      <button id="btn-mouselock" class="btn" title="Lock mouse cursor to steer/move camera smoothly (L · Esc to release)">Mouse Lock (L)</button>
+      <button id="btn-view" class="btn" title="Switch Chase / Realistic Ranger Cockpit (V)">View: Chase</button>
+      <button id="btn-audio" class="btn gold" title="Toggle Background Music Only (M) — keeps all SFX active!">Music: Off</button>
+      <button id="btn-sfx" class="btn" title="Toggle Ship, Docking, Slingshot &amp; Tesseract Sound Effects (N)">SFX: Off</button>
+      <button id="btn-fs" class="btn" title="Toggle Fullscreen (F)">Full (F)</button>
+      <button id="btn-hd" class="btn mono">HD</button>
+      <button id="btn-zen" class="btn" title="Hide UI (H)">Zen</button>
+      <span id="fps-badge" class="fps">60 FPS</span>
+    </div>
+  </header>
+
+  <!-- Floating Flight Telemetry (Hidden in Cockpit mode) -->
+  <aside class="telemetry" id="side-telemetry">
+    <div class="tel-row">
+      <span class="tel-lbl">TIME DILATION</span>
+      <span class="tel-val gold">1 HR = <strong id="val-dilation">4.1</strong> YRS</span>
+    </div>
+    <div class="tel-row">
+      <span class="tel-lbl">ALTITUDE</span>
+      <span class="tel-val"><strong id="val-alt">11.1</strong> R<sub>s</sub></span>
+    </div>
+    <div class="tel-row">
+      <span class="tel-lbl">VELOCITY</span>
+      <span class="tel-val"><strong id="val-vel">0.26</strong> c</span>
+    </div>
+    <div class="tel-row">
+      <span class="tel-lbl">HULL HEAT</span>
+      <span class="tel-val" id="val-heat">285 K</span>
+    </div>
+    <div class="tel-boost">
+      <div class="tel-row"><span class="tel-lbl">BOOST</span><span class="tel-val">SHIFT</span></div>
+      <div class="bar-track"><div id="bar-boost" class="bar-fill boost-fill" style="width: 100%;"></div></div>
+    </div>
+  </aside>
+
+  <!-- TARS / COOPER / BRAND Radio Subtitles -->
+  <div id="tars-comms" class="tars-comms">
+    <span id="tars-speaker" class="tars-speaker">TARS</span>
+    <span id="tars-text" class="tars-text">Ranger systems online.</span>
+  </div>
+
+  <!-- Mission 2: Vertical-Locked Docking + Phase 2B Counter-Spin Stabilization! -->
+  <section id="dock-hud" class="mission-panel hidden">
+    <div class="panel-header">
+      <span id="dock-phase-title">PHASE 1 / 2 · LOCK AIRLOCK (VERTICAL AXIS FIXED)</span>
+      <div class="actions">
+        <span id="dock-prompt" class="panel-prompt">Hold [E] to match spin (or press [T] for TARS Sync)</span>
+        <button id="btn-tars-sync" class="btn gold" title="Let TARS auto-match Endurance's spin (T)">TARS Spin Sync (T)</button>
+      </div>
+    </div>
+    <div class="gauge-grid" id="dock-gauges-phase1">
+      <div class="gauge">
+        <div class="gauge-top"><span>SPIN SYNC (E / T)</span><span id="lbl-rpm">0.0 / 67.5 RPM</span></div>
+        <div class="bar-track"><div id="bar-rpm" class="bar-fill"></div></div>
+      </div>
+      <div class="gauge">
+        <div class="gauge-top"><span>LEFT / RIGHT (A / D)</span><span id="lbl-align">0.0 m</span></div>
+        <div class="bar-track"><div id="bar-align" class="bar-fill"></div></div>
+      </div>
+      <div class="gauge">
+        <div class="gauge-top"><span>CLOSURE (W / S)</span><span id="lbl-dist">36.0 m</span></div>
+        <div class="bar-track"><div id="bar-dist" class="bar-fill"></div></div>
+      </div>
+    </div>
+    <div class="sling-row hidden" id="dock-phase2-stab">
+      <div class="bar-track sling-track"><div id="bar-stab" class="bar-fill"></div></div>
+      <span id="lbl-stab-rpm" class="font-mono" style="min-width:110px;text-align:right;color:#fcd34d;">67.5 RPM</span>
+    </div>
+  </section>
+
+  <!-- Mission 3: Free-Camera 3rd-Person 2-Stage Slingshot Panel -->
+  <section id="slingshot-hud" class="mission-panel hidden">
+    <div class="panel-header">
+      <span id="lbl-sling-stage">STAGE 1 / 2 · LANDER 1 (TARS) · DRAG OR MOVE MOUSE TO ORBIT CAMERA</span>
+      <span id="lbl-peri" class="panel-prompt">DIVING TOWARD PERIAPSIS...</span>
+    </div>
+    <div class="sling-row">
+      <div class="bar-track sling-track">
+        <div class="burn-zone" style="left: 16%; width: 70%;"></div>
+        <div id="bar-peri" class="bar-fill"></div>
+      </div>
+      <button id="btn-detach" class="btn gold">DETACH LANDER 1 (SPACE)</button>
+    </div>
+  </section>
+
+  <!-- Realistic 3-Stage Relativistic Event Horizon Plunge Telemetry -->
+  <section id="plunge-hud" class="mission-panel hidden">
+    <div class="panel-header">
+      <span>RELATIVISTIC DESCENT · EVENT HORIZON</span>
+      <span id="plunge-stage-lbl" class="panel-prompt">CROSSING PHOTON SPHERE...</span>
+    </div>
+    <div class="bar-track sling-track">
+      <div id="bar-plunge" class="bar-fill boost-fill"></div>
+    </div>
+  </section>
+
+  <!-- Finale: Interactive 5D Tesseract Cathedral & Murph's Morse Watch Panel -->
+  <section id="tesseract-hud" class="mission-panel hidden">
+    <div class="panel-header">
+      <div class="tess-head-left">
+        <span>5D TESSERACT · MURPH'S BOOKCASE</span>
+        <span id="lbl-tess-era" class="tess-era-pill">2067 · COOPER LEAVES</span>
+      </div>
+      <span id="lbl-quantum" class="panel-prompt">0 / 3 · PRESS SPACE TO PLUCK GRAVITY STRINGS</span>
+    </div>
+    <div class="tess-hud-row">
+      <canvas id="watch-canvas" width="54" height="54" title="Murph's Wristwatch — Live Morse Second Hand"></canvas>
+      <div class="tess-mid-col">
+        <div id="lbl-morse" class="morse-strip">· · ·  —  · —  — · — — &nbsp; [FLY TO SCRUB TIME · SPACE TO PUSH BOOKS &amp; ENCODE]</div>
+        <div class="bar-track sling-track"><div id="bar-quantum" class="bar-fill"></div></div>
+      </div>
+      <div class="actions">
+        <button id="btn-quantum-pulse" class="btn gold pulse-ready">PLUCK GRAVITY (SPACE)</button>
+        <button id="btn-focus-watch" class="btn" title="Float right up to Murph's Watch Shelf">Watch Shelf</button>
+        <button id="btn-return-gargantua" class="btn">Gargantua</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Mission Complete Modal -->
+  <div id="success-banner" class="success-banner hidden">
+    <div id="success-title" class="success-title">MISSION COMPLETE</div>
+    <p id="success-desc" class="success-desc"></p>
+    <button id="btn-next-mission" class="btn gold">Next Mission →</button>
+  </div>
+
+  <!-- Compact Keybinds Legend -->
+  <footer class="keybar" id="keybar">
+    <span><kbd>L</kbd> Mouse Lock</span>
+    <span><kbd>W</kbd><kbd>S</kbd> Cruise</span>
+    <span><kbd>Shift</kbd> Fast Boost</span>
+    <span><kbd>A</kbd><kbd>D</kbd> Steer</span>
+    <span><kbd>Q</kbd><kbd>E</kbd> Counter-Spin / Interact</span>
+    <span><kbd>V</kbd> Cockpit</span>
+    <span><kbd>F</kbd> Fullscreen</span>
+    <span><kbd>M</kbd> Music</span>
+    <span><kbd>N</kbd> SFX</span>
+  </footer>
+
+  <button id="btn-restore" class="restore hidden">Show HUD · H</button>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
